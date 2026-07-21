@@ -10,6 +10,16 @@
 -- disable too much error logs in the buffer
 vim.diagnostic.config({ virtual_text = false })
 
+-- hide line numbers in Copilot buffers
+vim.api.nvim_create_autocmd("BufWinEnter", {
+  callback = function()
+    if vim.bo.filetype:match("[Cc]opilot") or vim.fn.bufname():match("[Cc]opilot") then
+      vim.wo.number = false
+      vim.wo.relativenumber = false
+    end
+  end,
+})
+
 local function get_last_two_parts(path)
   local parts = vim.split(path, "/")
   return table.concat({ parts[#parts - 1], parts[#parts] }, "/")

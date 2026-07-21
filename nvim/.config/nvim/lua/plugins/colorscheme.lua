@@ -11,8 +11,15 @@ local colorscheme = active.colorscheme or "tokyonight"
 return {
   {
     "folke/tokyonight.nvim",
-    lazy = true,
-    opts = { style = "night", transparent = true },
+    opts = {
+      style = "night",
+    },
+  },
+  {
+    "LazyVim/LazyVim",
+    opts = {
+      colorscheme = "tokyonight",
+    },
   },
   {
     "LazyVim/LazyVim",

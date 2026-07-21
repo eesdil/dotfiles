@@ -3,15 +3,12 @@ PATH="$HOMEBREW_PREFIX/opt/python@3/libexec/bin:$PATH"
 PATH="$HOMEBREW_PREFIX/bin:$PATH"
 PATH="$HOMEBREW_PREFIX/opt/libpq/bin:$PATH"
 PATH="$PATH:$HOME/.local/bin"
-
-### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
-export PATH="/Users/ckorosi002/.rd/bin:$PATH"
-### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
+PATH="$PATH:$HOME/.rd/bin"
 
 export XDG_CONFIG_HOME="$HOME/.config"
 
-# export VISUAL="nvim"
-# export EDITOR="nvim"
+export VISUAL="nvim"
+export EDITOR="nvim"
 
 # The next line updates PATH for the Google Cloud SDK.
 if [ -f "$HOME/google-cloud-sdk/path.zsh.inc" ]; then . "$HOME/google-cloud-sdk/path.zsh.inc"; fi
@@ -58,6 +55,14 @@ eval "$(atuin init zsh)"
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
 
+source /opt/homebrew/opt/zinit/zinit.zsh
+zinit light Aloxaf/fzf-tab
+
+fpath=(~/.local/share/zsh/completions $fpath)
+autoload -Uz compinit && compinit
+
+# [[ "$TERM_PROGRAM" == "vscode" ]] && . "$(code --locate-shell-integration-path zsh)"
+
 # custom
 
 atuin_cwd_run_widget() {
@@ -88,21 +93,15 @@ atuin_cwd_run_prevdir() {
 }
 zle -N atuin_cwd_run_prevdir
 
-# # Save current directory whenever it changes
-# function chpwd() {
-#   echo "$PWD" > ~/.last_dir
-# }
-#
-# # Restore last directory on shell start
-# if [ -f ~/.last_dir ]; then
-#   cd "$(cat ~/.last_dir)"
-# fi
-
 alias ls="eza -all --icons=always"
 alias knx="kill -9 $(ps aux | grep -e "nx.*serve" | awk '{ print $2 }')"
 
 # Keys
+bindkey -v
+bindkey '^P' up-line-or-history
+bindkey '^N' down-line-or-history
 
 bindkey '^O' atuin_cwd_run_widget
 bindkey '^r' atuin_cwd_run_prevdir
 bindkey '^[[Z' autosuggest-accept
+
