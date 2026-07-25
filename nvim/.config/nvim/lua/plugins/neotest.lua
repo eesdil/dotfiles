@@ -16,8 +16,12 @@ return {
             python = ".venv/bin/python",
           }),
           require("neotest-vitest")({
+            vitestCommand = "npx vitest",
             cwd = function(testFilePath)
-              return vim.fs.root(testFilePath, "package.json")
+              -- Run from the project root (where vitest.config.ts lives)
+              return vim.fs.root(testFilePath, "vitest.config.ts")
+                or vim.fs.root(testFilePath, "vitest.config.mts")
+                or vim.fs.root(testFilePath, "package.json")
             end,
             filter_dir = function(name, rel_path, root)
               local excluded = { dist = true, node_modules = true, build = true }

@@ -7,6 +7,7 @@ PATH="$PATH:$HOME/.rd/bin"
 
 export XDG_CONFIG_HOME="$HOME/.config"
 
+export NVIM_NOTTYFAST=1
 export VISUAL="nvim"
 export EDITOR="nvim"
 
@@ -105,3 +106,11 @@ bindkey '^O' atuin_cwd_run_widget
 bindkey '^r' atuin_cwd_run_prevdir
 bindkey '^[[Z' autosuggest-accept
 
+
+# pnpm
+export PNPM_HOME="/Users/ckorosi002/Library/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end

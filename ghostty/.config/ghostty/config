@@ -27,7 +27,7 @@ font-size = 12
 # font-family = JetBrainsMono Nerd Font Mono
 
 # theme = TokyoNight Night
-theme = tokyonight
+theme = catppuccin-mocha
 
 # currently it is more annoying than useful
 # keybind = shift+enter=text:Y

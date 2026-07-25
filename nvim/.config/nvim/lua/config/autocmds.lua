@@ -82,3 +82,7 @@ vim.api.nvim_create_autocmd({ "WinLeave", "FocusLost" }, {
     end
   end,
 })
+
+-- Enable the Oso Polar language server (config in after/lsp/polar.lua)
+vim.lsp.enable("polar")
+

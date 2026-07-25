@@ -2,6 +2,13 @@ return {
   "rmagatti/auto-session",
   lazy = false,
 
+  -- `localoptions` must be in sessionoptions, otherwise restored buffers lose
+  -- their filetype/syntax and render unhighlighted until reopened.
+  -- (auto-session warns about this; see `:checkhealth auto-session`.)
+  init = function()
+    vim.opt.sessionoptions:append("localoptions")
+  end,
+
   keys = {
     -- Will use Telescope if installed or a vim.ui.select picker otherwise
     { "<leader>wr", "<cmd>AutoSession search<CR>", desc = "Session search" },

@@ -1,0 +1,6 @@
+[theme]
+name = "terminal"
+
+[theme.custom]
+panel_bg = "reset"
+accent   = "#0078D4"

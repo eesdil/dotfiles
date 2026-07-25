@@ -8,18 +8,19 @@ end
 
 local colorscheme = active.colorscheme or "tokyonight"
 
-return {
+local specs = {
   {
     "folke/tokyonight.nvim",
+    lazy = colorscheme ~= "tokyonight",
     opts = {
       style = "night",
     },
   },
   {
-    "LazyVim/LazyVim",
-    opts = {
-      colorscheme = "tokyonight",
-    },
+    "catppuccin/nvim",
+    name = "catppuccin",
+    lazy = not vim.startswith(colorscheme, "catppuccin"),
+    opts = {},
   },
   {
     "LazyVim/LazyVim",
@@ -28,3 +29,5 @@ return {
     },
   },
 }
+
+return specs

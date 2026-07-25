@@ -1,0 +1,15 @@
+{
+  "name": "custom-themes",
+  "displayName": "Custom Themes",
+  "description": "Custom color themes from dotfiles theme switcher",
+  "version": "1.0.0",
+  "publisher": "local",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Themes"],
+  "contributes": {
+    "themes": [
+      { "label": "Amiga Workbench", "uiTheme": "vs", "path": "./themes/amiga.json" },
+      { "label": "Matrix", "uiTheme": "vs-dark", "path": "./themes/matrix.json" }
+    ]
+  }
+}

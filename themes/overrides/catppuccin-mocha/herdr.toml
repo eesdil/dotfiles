@@ -1,0 +1,5 @@
+[theme]
+name = "catppuccin"
+
+[theme.custom]
+panel_bg = "reset"

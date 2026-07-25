@@ -222,11 +222,17 @@ EOF
 
   local sock reloaded=0
   shopt -s nullglob
-  local sock_globs=(/tmp/nvim.*/0 "$HOME"/.cache/nvim/*.pipe)
+  local sock_globs=(
+    /tmp/nvim.*/0
+    "$HOME"/.cache/nvim/*.pipe
+  )
   if [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
     sock_globs+=("${XDG_RUNTIME_DIR}"/nvim.*.0)
   fi
-  for sock in "${sock_globs[@]}"; do
+  # macOS: nvim puts sockets under $TMPDIR/nvim.<user>/<random>/nvim.<pid>.0
+  local tmpdir="${TMPDIR:-/tmp}"
+  sock_globs+=("${tmpdir}"nvim.*/*/nvim.*)
+  for sock in ${sock_globs[@]+"${sock_globs[@]}"}; do
     [[ -S "$sock" ]] || continue
     if nvim --server "$sock" --remote-send "<Cmd>colorscheme ${colorscheme}<CR>" 2>/dev/null; then
       reloaded=1

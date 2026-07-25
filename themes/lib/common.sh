@@ -70,11 +70,31 @@ theme_load_palette() {
     fi
 
     case "$key" in
-      bg|fg|cursor|cursor_text|selection_bg|selection_fg|accent|surface0|surface1|vim_background|cursorline_solid|color[0-9]|color1[0-5])
+      bg|fg|cursor|cursor_text|selection_bg|selection_fg|accent|surface0|surface1|vim_background|cursorline_solid|hunk_theme|color[0-9]|color1[0-5])
         export "THEME_$key=$value"
         ;;
     esac
   done <"$file"
+}
+
+# Blend two #rrggbb colors; ratio is the weight of the first color.
+theme_blend_hex() {
+  local a="$1" b="$2" ratio="$3"
+  python3 - "$a" "$b" "$ratio" <<'PY'
+import sys
+
+def parse(hex_color: str) -> tuple[int, int, int]:
+    hex_color = hex_color.lstrip("#")
+    return tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
+
+def blend(a: tuple[int, int, int], b: tuple[int, int, int], ratio: float) -> str:
+    ratio = max(0.0, min(1.0, ratio))
+    parts = [round(a[i] * ratio + b[i] * (1.0 - ratio)) for i in range(3)]
+    return "#" + "".join(f"{part:02x}" for part in parts)
+
+a, b, ratio = sys.argv[1], sys.argv[2], float(sys.argv[3])
+print(blend(parse(a), parse(b), ratio))
+PY
 }
 
 # Path to an override file if present: overrides/<id>/<app>.<ext>

@@ -96,10 +96,15 @@ EOF
   fi
 
   # Ghostty 1.2+ reloads config on SIGUSR2 (same as cmd+shift+,).
+  # Note: pgrep unreliably misses Ghostty's process on some macOS setups
+  # even though it's running, so fall back to `ps` for PID lookup.
   local pids
   pids="$(pgrep -x ghostty 2>/dev/null || true)"
   if [[ -z "$pids" ]]; then
     pids="$(pgrep -f '/Ghostty\.app/Contents/MacOS/ghostty' 2>/dev/null || true)"
+  fi
+  if [[ -z "$pids" ]]; then
+    pids="$(ps ax -o pid=,comm= 2>/dev/null | awk '$2 ~ /(^|\/)ghostty$/ {print $1}')"
   fi
   if [[ -n "$pids" ]]; then
     # shellcheck disable=SC2086
