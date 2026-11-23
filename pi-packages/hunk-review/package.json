@@ -1,0 +1,25 @@
+{
+  "name": "hunk-review",
+  "version": "0.1.0",
+  "description": "Open the hunk diff review TUI from Pi and feed inline review comments back to the agent.",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "hunk",
+    "code-review",
+    "diff"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/hunk-review.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=0.74.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  }
+}

@@ -24,6 +24,7 @@ import {
   formatPlanReadiness,
   formatRunSetup,
   handleApplyLoopTick,
+  handlePostTaskGate,
   handleStopGate,
   listRunTemplates,
   loadChangeState,
@@ -103,8 +104,14 @@ function createPiAdapter(pi: ExtensionAPI, ctx: ExtensionContext): HarnessAdapte
         { triggerTurn: true, deliverAs: "followUp" },
       );
     },
-    async prompt(content) {
-      pi.sendUserMessage(content);
+    prompt(content) {
+      // Send task prompt in the current session. deliverAs: "followUp" queues it
+      // for pi's continuation mechanism (agent.continue() picks it up after agent_end).
+      pi.sendUserMessage(content, { deliverAs: "followUp" });
+    },
+    promptInPlace(content) {
+      // Send to current session (used for planning, not task implementation)
+      pi.sendUserMessage(content, { deliverAs: "followUp" });
     },
     listModels() {
       return ctx.modelRegistry.getAvailable().map((m) => `${m.provider}/${m.id}`);
@@ -207,6 +214,24 @@ export default function (pi: ExtensionAPI): void {
   ): Promise<void> {
     const loaded = loadConfig(adapter.cwd);
     config = loaded.config;
+    for (const w of loaded.warnings) adapter.notify(w, "warning");
+
+    if (config.gates.length === 0) {
+      const proceed = adapter.confirm
+        ? await adapter.confirm(
+            "No gates configured",
+            "No .pi/openspec-loop.yaml found (or it has no gates).\nThe loop will run without quality gates.\n\nContinue anyway?",
+          )
+        : true;
+      if (!proceed) {
+        adapter.notify(
+          "Create .pi/openspec-loop.yaml with gates for your repo (lint, test, lock check).",
+          "warning",
+        );
+        workflow.phase = "idle";
+        return;
+      }
+    }
 
     const readiness = await assessPlanReadiness(adapter, change);
     if (!readiness.ready) {
@@ -245,7 +270,7 @@ export default function (pi: ExtensionAPI): void {
         `change: ${change}`,
         `main_model: ${prepared.setup.main_model}`,
         `tasks: ${state.complete}/${state.total} done`,
-        formatRunSetup(prepared.setup),
+        formatRunSetup(prepared.setup, config),
       ].join("\n"),
       "info",
     );
@@ -288,7 +313,7 @@ export default function (pi: ExtensionAPI): void {
       "info",
     );
 
-    await adapter.prompt(buildProposePrompt({ change, description, hasCli }));
+    adapter.promptInPlace(buildProposePrompt({ change, description, hasCli }));
   }
 
   async function onPlanningEnded(adapter: HarnessAdapter, ctx: ExtensionContext): Promise<void> {
@@ -499,7 +524,7 @@ export default function (pi: ExtensionAPI): void {
           `apply.iteration: ${runtime.iteration}/${config.max_iterations}`,
           `tasks: ${state.complete}/${state.total} done`,
         );
-        if (runtime.setup) lines.push("", formatRunSetup(runtime.setup));
+        if (runtime.setup) lines.push("", formatRunSetup(runtime.setup, config));
       } else if (workflow.change) {
         const readiness = await assessPlanReadiness(adapter, workflow.change);
         lines.push("", formatPlanReadiness(readiness));
@@ -510,11 +535,17 @@ export default function (pi: ExtensionAPI): void {
   });
 
   pi.on("agent_end", async (_event: AgentEndEvent, ctx: ExtensionContext) => {
-    if (handlingEnd) return;
+    if (handlingEnd) {
+      return;
+    }
     handlingEnd = true;
     const adapter = createPiAdapter(pi, ctx);
 
     try {
+      // Reload config on each tick so mid-session changes are picked up
+      const reloaded = loadConfig(ctx.cwd);
+      config = reloaded.config;
+
       if (workflow.phase === "planning") {
         await onPlanningEnded(adapter, ctx);
         return;
@@ -530,13 +561,42 @@ export default function (pi: ExtensionAPI): void {
       }
 
       if (runtime.mode === "apply-loop") {
+        const ladder = runtime.setup?.model_ladder ?? config.model_ladder ?? [];
+
+        // If model ladder is active (>1 model), use post-task gate with escalation
+        if (ladder.length > 1 && runtime.iteration > 0) {
+          const postResult = await handlePostTaskGate(adapter, config, runtime);
+          if (postResult === "paused") {
+            workflow.phase = "idle";
+            return;
+          }
+          // Both "next-task" and "escalate" proceed to the next tick
+        }
+
         const result = await handleApplyLoopTick(adapter, config, runtime);
+        pi.appendEntry("openspec-loop-tick", { result, iteration: runtime.iteration });
         if (result === "halted") ctx.shutdown();
         if (!runtime.active) workflow.phase = "idle";
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       ctx.ui.notify(`openspec-loop error: ${msg}`, "error");
+      // Even on error, try to keep the loop alive by sending the next task
+      if (runtime?.active && runtime.mode === "apply-loop") {
+        try {
+          const { buildApplyPrompt, loadChangeState } = await import("../../core/openspec.js");
+          const state = await loadChangeState(adapter, runtime.change);
+          const next = state.tasks.find((t: { done: boolean }) => !t.done);
+          if (next) {
+            runtime.iteration += 1;
+            const fallbackPrompt = buildApplyPrompt(state, true);
+            adapter.prompt(fallbackPrompt);
+          }
+        } catch {
+          ctx.ui.notify("openspec-loop: loop halted due to unrecoverable error", "error");
+          runtime.active = false;
+        }
+      }
     } finally {
       handlingEnd = false;
     }

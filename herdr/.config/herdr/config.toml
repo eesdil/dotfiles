@@ -1,0 +1,49 @@
+onboarding = false
+
+# Start new panes as login shells so .zshrc is sourced (history, aliases, etc.)
+[terminal]
+shell_mode = "login"
+
+[keys]
+prefix = "ctrl+s"
+# Tabs: prefix+p/n or Cmd+Shift+[/] passed from Ghostty as CSI-u
+previous_tab = ["prefix+p", "super+shift+["]
+next_tab = ["prefix+n", "super+shift+]"]
+new_tab = ["prefix+c", "super+n"]
+rename_tab = "prefix+shift+p"
+new_workspace = "super+shift+n"
+# Panes: Ctrl+s then hjkl
+focus_pane_left = "prefix+h"
+focus_pane_down = "prefix+j"
+focus_pane_up = "prefix+k"
+focus_pane_right = "prefix+l"
+navigate_workspace_up = ["k", "up"]
+navigate_workspace_down = ["j", "down"]
+navigate_pane_left = "h"
+navigate_pane_right = "l"
+switch_workspace = ["prefix+shift+1..9", "super+1..9"]
+
+[ui.toast]
+delivery = "herdr"
+
+[ui]
+show_agent_labels_on_pane_borders = true
+sidebar_start_collapsed = false
+
+agent_panel_sort = "spaces"
+prompt_new_tab_name = false
+[experimental]
+switch_ascii_input_source_in_prefix = false
+
+[ui.sound]
+enabled = false
+
+[worktrees]
+directory = ".worktrees"
+
+[theme]
+name = "tokyo-night"
+
+[theme.custom]
+panel_bg = "reset"
+

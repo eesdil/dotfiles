@@ -119,6 +119,17 @@ async function pickGateModels(
   const gates = agentGates(config);
   const gate_models: Record<string, string> = {};
 
+  // If there are only shell gates, show them for awareness
+  if (gates.length === 0 && config.gates.length > 0) {
+    const shellNames = config.gates
+      .filter((g) => g.type === "shell")
+      .map((g) => `  \u2022 ${g.name}`);
+    adapter.notify(
+      `Shell gates configured (run automatically):\n${shellNames.join("\n")}`,
+      "info",
+    );
+  }
+
   for (const gate of gates) {
     const preferred = preset[gate.name] ?? gate.model ?? mainModel;
     const choice = await adapter.select(`Model for agent gate "${gate.name}"`, [
@@ -285,12 +296,13 @@ export async function prepareRunSetup(
     mode,
     change: opts.change,
     main_model,
+    model_ladder: base.model_ladder ?? config.model_ladder.length > 0 ? config.model_ladder : undefined,
     thinking_level: base.thinking_level,
     gate_models,
     notes: base.notes,
   };
 
-  const summary = formatRunSetup(setup);
+  const summary = formatRunSetup(setup, config);
   const proceed = adapter.confirm
     ? await adapter.confirm("Start openspec-loop with this setup?", summary)
     : (await adapter.select("Start with this setup?", [

@@ -61,8 +61,10 @@ export interface RunSetup {
   created_at?: string;
   mode: LoopMode;
   change?: string;
-  /** Main coding agent model: `provider/id` */
+  /** Main coding agent model: `provider/id` (first element of ladder for compat) */
   main_model: string;
+  /** Ordered model ladder from cheapest to most expensive. If not set, defaults to [main_model]. */
+  model_ladder?: string[];
   /** Optional thinking level applied to the main session */
   thinking_level?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
   /** Agent-gate name → `provider/id` */
@@ -82,8 +84,16 @@ export interface LoopConfig {
   gates: Gate[];
   policy: LoopPolicy;
   defaults: LoopDefaults;
+  /** Ordered model ladder from cheapest to most expensive. Derived from defaults.main_model if not set. */
+  model_ladder: string[];
   /** Inline named run templates (also discoverable from runs/*.yaml) */
   templates: Record<string, Partial<RunSetup>>;
+  /**
+   * Files to include in every task prompt as application context.
+   * Paths relative to repo root. Loaded once and cached.
+   * Example: ["docs/architecture-tldr.md", "dexter-apps/libs/README.md"]
+   */
+  context_files: string[];
 }
 
 export interface TaskItem {
@@ -92,6 +102,8 @@ export interface TaskItem {
   done: boolean;
   /** Original markdown line */
   line: string;
+  /** Per-task gate override. undefined = use project default, null = explicit no-gate */
+  gate?: { type: "shell"; command: string } | { type: "agent"; prompt: string } | null;
 }
 
 export interface ChangeState {
@@ -122,6 +134,12 @@ export interface LoopRuntimeState {
   stopRetries: number;
   /** Active run setup (models) for this session */
   setup: RunSetup | null;
+  /** Current position in the model ladder for the active task (0 = cheapest) */
+  ladderIndex: number;
+  /** Git diff captured from the last failed task attempt (for escalation prompt) */
+  taskAttemptDiff: string | null;
+  /** Gate error output from the last failed task attempt (for escalation prompt) */
+  taskAttemptError: string | null;
 }
 
 export interface HarnessExecResult {
@@ -152,6 +170,8 @@ export interface HarnessAdapter {
   followUp(content: string): void;
   /** Kick the main agent with a user prompt */
   prompt(content: string): void | Promise<void>;
+  /** Send prompt in the current session (no new context window) */
+  promptInPlace?(content: string): void;
   /** Available models as `provider/id` */
   listModels?(): string[];
   /** Current session model as `provider/id`, or null */

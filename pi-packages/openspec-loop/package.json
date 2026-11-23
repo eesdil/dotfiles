@@ -3,6 +3,9 @@
   "version": "0.2.0",
   "description": "Full OpenSpec plan → controlled apply loop for Pi (models, gates, YAML run templates).",
   "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --experimental-transform-types --loader ./tests/loader.mjs --no-warnings --test tests/*.test.ts"
+  },
   "keywords": [
     "pi-package",
     "openspec",

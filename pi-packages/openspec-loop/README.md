@@ -71,6 +71,43 @@ gate_models:
   review: anthropic/claude-sonnet-4-5
 ```
 
+## Model Ladder (cost optimization)
+
+The model ladder tries cheap models first and escalates on gate failure:
+
+```yaml
+# .pi/openspec-loop.yaml
+model_ladder:
+  - google/gemini-2.5-flash      # try first ($0.001/task)
+  - anthropic/claude-haiku        # escalate on failure ($0.01/task)
+  - anthropic/claude-sonnet-4-5   # last resort ($0.10/task)
+```
+
+**How it works:**
+
+1. Each task starts with the cheapest model in the ladder
+2. After the agent completes, the shell gate runs (e.g., `npm test`)
+3. If the gate passes → task done, reset to cheapest for next task
+4. If the gate fails → rollback changes, escalate to next model, retry with failure context
+5. If all models fail → pause and ask the user
+
+**Escalation prompt:** The stronger model receives the previous attempt's diff and the gate error output, so it doesn't repeat the same mistake.
+
+**Per-task gates:** Override the project-wide gate for specific tasks:
+
+```markdown
+- [ ] 2.1 Add shellcheck to CI
+  gate: shellcheck scripts/*.sh
+
+- [ ] 3.1 Reorganize config directory  
+  gate-prompt: Verify all configs are under config/, no broken imports.
+
+- [ ] 4.1 Update README
+  gate: none
+```
+
+**Cost savings:** With a typical 20-task change (60% trivial, 25% medium, 15% hard), the ladder costs ~$0.40 vs ~$2.00 running everything on the expensive model.
+
 ## Config
 
 `.pi/openspec-loop.yaml` — gates, defaults, inline templates (see `config.example.yaml`).

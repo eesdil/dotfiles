@@ -17,15 +17,7 @@ const DEFAULT_CONFIG: LoopConfig = {
   change: "auto",
   max_iterations: 40,
   on_gate_fail: "continue",
-  gates: [
-    {
-      name: "unit-tests",
-      type: "shell",
-      command: "npm test",
-      required: true,
-      timeout: 600,
-    },
-  ],
+  gates: [],
   policy: {
     never_mark_done_without_gates: true,
     one_task_per_turn: true,
@@ -35,8 +27,13 @@ const DEFAULT_CONFIG: LoopConfig = {
     confirm_main_model: true,
     ask_save_template: true,
   },
+  model_ladder: [],
   templates: {},
+  context_files: [],
 };
+
+export const NO_CONFIG_WARNING =
+  "No openspec-loop config found. Gates are disabled. Create .pi/openspec-loop.yaml with your repo's gate commands (lint, test, lock check, etc).";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -149,7 +146,7 @@ function mergeConfig(partial: unknown): LoopConfig {
   const gatesRaw = Array.isArray(partial.gates) ? partial.gates : null;
   const gates = gatesRaw
     ? gatesRaw.map(parseGate).filter((g): g is Gate => g !== null)
-    : structuredClone(DEFAULT_CONFIG.gates);
+    : [];
 
   const policyRaw = isRecord(partial.policy) ? partial.policy : {};
   const defaults = DEFAULT_CONFIG.policy;
@@ -164,12 +161,27 @@ function mergeConfig(partial: unknown): LoopConfig {
     ask_save_template: defaultsRaw.ask_save_template ?? partial.ask_save_template,
   });
 
+  // Parse model_ladder: explicit array takes precedence over main_model
+  let modelLadder: string[] = [];
+  if (Array.isArray(partial.model_ladder)) {
+    modelLadder = partial.model_ladder.filter(
+      (m): m is string => typeof m === "string" && m.trim().length > 0,
+    );
+  }
+  // If model_ladder is set, override defaults.main_model with ladder[0]
+  if (modelLadder.length > 0) {
+    mergedDefaults.main_model = modelLadder[0];
+  } else if (mergedDefaults.main_model) {
+    // Derive single-element ladder from main_model
+    modelLadder = [mergedDefaults.main_model];
+  }
+
   return {
     mode: parseMode(partial.mode),
     change: asString(partial.change, DEFAULT_CONFIG.change),
     max_iterations: asNumber(partial.max_iterations, DEFAULT_CONFIG.max_iterations),
     on_gate_fail: parseOnGateFail(partial.on_gate_fail),
-    gates: gates.length > 0 ? gates : structuredClone(DEFAULT_CONFIG.gates),
+    gates,
     policy: {
       never_mark_done_without_gates: asBool(
         policyRaw.never_mark_done_without_gates,
@@ -179,7 +191,11 @@ function mergeConfig(partial: unknown): LoopConfig {
       max_stop_retries: asNumber(policyRaw.max_stop_retries, defaults.max_stop_retries ?? 3),
     },
     defaults: mergedDefaults,
+    model_ladder: modelLadder,
     templates: parseTemplates(partial.templates),
+    context_files: Array.isArray(partial.context_files)
+      ? partial.context_files.filter((f): f is string => typeof f === "string" && f.trim().length > 0)
+      : [],
   };
 }
 
@@ -207,6 +223,7 @@ export function loadConfig(cwd: string): { config: LoopConfig; path: string | nu
   const warnings: string[] = [];
   const path = findConfigPath(cwd);
   if (!path) {
+    warnings.push(NO_CONFIG_WARNING);
     return { config: structuredClone(DEFAULT_CONFIG), path: null, warnings };
   }
 

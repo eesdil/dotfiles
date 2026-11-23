@@ -46,6 +46,9 @@ export function parseRunSetup(raw: unknown, fallbackName = "unnamed"): RunSetup 
     mode,
     change: asString(raw.change) || undefined,
     main_model,
+    model_ladder: Array.isArray(raw.model_ladder)
+      ? raw.model_ladder.filter((m): m is string => typeof m === "string" && m.trim().length > 0)
+      : undefined,
     thinking_level,
     gate_models: parseGateModels(raw.gate_models),
     notes: asString(raw.notes) || undefined,
@@ -77,15 +80,36 @@ export function slugifyRunName(name: string): string {
   );
 }
 
-export function formatRunSetup(setup: RunSetup): string {
-  const gateLines = Object.entries(setup.gate_models).map(([k, v]) => `  - ${k}: ${v}`);
+export function formatRunSetup(setup: RunSetup, config?: LoopConfig): string {
+  const gateModelLines = Object.entries(setup.gate_models).map(([k, v]) => `  - ${k}: ${v}`);
+
+  // Show configured gates (shell + agent) so the user knows what will actually run
+  let gatesSection: string;
+  if (config && config.gates.length > 0) {
+    const gateDescriptions = config.gates.map((g) => {
+      if (g.type === "shell") {
+        return `  - [shell] ${g.name}${g.required === false ? " (optional)" : ""}`;
+      }
+      const model = setup.gate_models[g.name] ?? g.model ?? setup.main_model;
+      return `  - [agent] ${g.name} → ${model}${g.required === false ? " (optional)" : ""}`;
+    });
+    gatesSection = `gates:\n${gateDescriptions.join("\n")}`;
+  } else if (gateModelLines.length > 0) {
+    gatesSection = `gate_models:\n${gateModelLines.join("\n")}`;
+  } else {
+    gatesSection = "gates: (none configured)";
+  }
+
   return [
     `name: ${setup.name}`,
     `mode: ${setup.mode}`,
     setup.change ? `change: ${setup.change}` : null,
-    `main_model: ${setup.main_model}`,
+    `main_model (implementer): ${setup.main_model}`,
+    setup.model_ladder && setup.model_ladder.length > 1
+      ? `model_ladder: ${setup.model_ladder.join(" → ")}`
+      : null,
     setup.thinking_level ? `thinking: ${setup.thinking_level}` : null,
-    gateLines.length ? `gate_models:\n${gateLines.join("\n")}` : "gate_models: (none)",
+    gatesSection,
     setup.notes ? `notes: ${setup.notes}` : null,
   ]
     .filter(Boolean)
@@ -100,6 +124,7 @@ export function runSetupToYaml(setup: RunSetup): string {
     main_model: setup.main_model,
     gate_models: setup.gate_models,
   };
+  if (setup.model_ladder && setup.model_ladder.length > 0) doc.model_ladder = setup.model_ladder;
   if (setup.change) doc.change = setup.change;
   if (setup.thinking_level) doc.thinking_level = setup.thinking_level;
   if (setup.notes) doc.notes = setup.notes;

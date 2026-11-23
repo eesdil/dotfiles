@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadTasks } from "./tasks.js";
 import type { ChangeState, HarnessAdapter } from "./types.js";
@@ -121,8 +121,7 @@ export function buildApplyPrompt(state: ChangeState, oneTaskPerTurn: boolean): s
       `- [ ] ${next.text}`,
       "",
       "Keep the change minimal and scoped to this task.",
-      "When done, mark the checkbox `[x]` in tasks.md.",
-      "Do not start other tasks in this turn.",
+      "When done, mark the checkbox `[x]` in tasks.md and stop.",
     ].join("\n");
   }
 
@@ -134,4 +133,144 @@ export function buildApplyPrompt(state: ChangeState, oneTaskPerTurn: boolean): s
     "Work through remaining unchecked tasks. Mark each `[x]` when finished.",
     "Prefer small, verifiable steps.",
   ].join("\n");
+}
+
+/**
+ * Context package for an OpenSpec change — loaded once, passed to each fresh implementer session.
+ */
+export interface ChangeContext {
+  design: string | null;
+  specs: { name: string; content: string }[];
+  tasksOverview: string;
+  completedTasks: string[];
+  /** Application context files (architecture docs, key files) loaded from config.context_files */
+  appContext: { path: string; content: string }[];
+}
+
+/**
+ * Load the full change context (design + specs + task overview).
+ * Call once at loop start or cache across ticks.
+ */
+export function loadChangeContext(cwd: string, change: string, contextFiles: string[] = []): ChangeContext {
+  const changeDir = join(cwd, "openspec", "changes", change);
+
+  // Load design.md
+  const designPath = join(changeDir, "design.md");
+  const design = existsSync(designPath) ? readFileSync(designPath, "utf8") : null;
+
+  // Load all specs
+  const specsDir = join(changeDir, "specs");
+  const specs: { name: string; content: string }[] = [];
+  if (existsSync(specsDir)) {
+    const walk = (dir: string, prefix = "") => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          walk(join(dir, entry.name), `${prefix}${entry.name}/`);
+        } else if (entry.name.endsWith(".md")) {
+          const content = readFileSync(join(dir, entry.name), "utf8");
+          specs.push({ name: `${prefix}${entry.name}`, content });
+        }
+      }
+    };
+    walk(specsDir);
+  }
+
+  // Load tasks.md for overview
+  const tasksPath = findTasksPath(cwd, change);
+  const tasksOverview = tasksPath ? readFileSync(tasksPath, "utf8") : "";
+  const tasks = tasksPath ? loadTasks(tasksPath) : [];
+  const completedTasks = tasks.filter((t) => t.done).map((t) => t.text);
+
+  // Load application context files
+  const appContext: { path: string; content: string }[] = [];
+  for (const relPath of contextFiles) {
+    const absPath = join(cwd, relPath);
+    if (existsSync(absPath)) {
+      try {
+        const content = readFileSync(absPath, "utf8");
+        appContext.push({ path: relPath, content });
+      } catch {
+        // skip unreadable files
+      }
+    }
+  }
+
+  return { design, specs, tasksOverview, completedTasks, appContext };
+}
+
+/**
+ * Build a rich prompt for a fresh implementer session.
+ * Includes all context the implementer needs without re-exploring the codebase.
+ */
+export function buildContextualApplyPrompt(
+  state: ChangeState,
+  context: ChangeContext,
+  oneTaskPerTurn: boolean,
+): string {
+  const next = state.tasks.find((t) => !t.done);
+  if (!next) {
+    return buildApplyPrompt(state, oneTaskPerTurn);
+  }
+
+  const tasksHint = state.tasksPath
+    ? `Track progress in \`${state.tasksPath}\` (check boxes as you finish).`
+    : "";
+
+  const sections: string[] = [];
+
+  // Header
+  sections.push(
+    `You are implementing OpenSpec change \`${state.change}\`.`,
+    tasksHint,
+    "",
+  );
+
+  // Application context (architecture docs, key files)
+  if (context.appContext.length > 0) {
+    sections.push("## Application Context", "");
+    for (const file of context.appContext) {
+      sections.push(`### ${file.path}`, "", file.content, "");
+    }
+  }
+
+  // Design context
+  if (context.design) {
+    sections.push(
+      "## Design",
+      "",
+      context.design,
+      "",
+    );
+  }
+
+  // Relevant specs (include all — they're typically small)
+  if (context.specs.length > 0) {
+    sections.push("## Specs", "");
+    for (const spec of context.specs) {
+      sections.push(`### ${spec.name}`, "", spec.content, "");
+    }
+  }
+
+  // Progress so far
+  if (context.completedTasks.length > 0) {
+    sections.push(
+      "## Completed tasks (for context, already done)",
+      "",
+      ...context.completedTasks.map((t) => `- [x] ${t}`),
+      "",
+    );
+  }
+
+  // The actual task
+  sections.push(
+    "## Your task",
+    "",
+    `Implement ONLY this task:`,
+    `- [ ] ${next.text}`,
+    "",
+    "Keep the change minimal and scoped to this task.",
+    "When done, mark the checkbox `[x]` in tasks.md and stop.",
+  );
+
+  return sections.join("\n");
 }

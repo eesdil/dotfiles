@@ -4,13 +4,19 @@ export {
   createRuntimeState,
   handleStopGate,
   handleApplyLoopTick,
+  handlePostTaskGate,
+  resolveTaskGate,
   describeMode,
 } from "./loop.js";
+export { captureWorkingState, rollbackToClean } from "./rollback.js";
+export { buildEscalationPrompt } from "./escalation.js";
 export {
   resolveChangeName,
   loadChangeState,
   findTasksPath,
   buildApplyPrompt,
+  buildContextualApplyPrompt,
+  loadChangeContext,
 } from "./openspec.js";
 export {
   parseRunSetup,

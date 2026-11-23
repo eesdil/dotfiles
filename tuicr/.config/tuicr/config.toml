@@ -1,0 +1,8 @@
+theme = "catppuccin-mocha"
+appearance = "system"
+diff_view = "side-by-side"
+show_file_list = true
+mouse = true
+leader = " "
+wrap = false
+transparent_background = true

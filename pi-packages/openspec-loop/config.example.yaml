@@ -7,9 +7,17 @@ change: auto
 max_iterations: 40
 on_gate_fail: continue # continue | stop | ask
 
+# Model ladder: ordered cheapest → most expensive.
+# Each task starts with the cheapest model. On gate failure, escalates to next.
+# If omitted, falls back to single main_model (no escalation).
+model_ladder:
+  - google/gemini-2.5-flash
+  - anthropic/claude-haiku
+  - anthropic/claude-sonnet-4-5
+
 defaults:
-  # Optional default main model (provider/id). Still confirmed at start.
-  # main_model: ollama/kimi-k2.5:cloud
+  # Optional default main model (provider/id). Ignored when model_ladder is set.
+  # main_model: anthropic/claude-sonnet-4-5
   confirm_main_model: true # ask "is this the correct agent/model?"
   ask_save_template: true # offer to save the run setup as YAML
 
@@ -44,9 +52,24 @@ policy:
 
 # Named run templates for LLM bakeoffs (also saved under .pi/openspec-loop/runs/)
 templates:
-  # example-kimi-main-sonnet-review:
-  #   main_model: ollama/kimi-k2.5:cloud
+  # example-ladder-run:
   #   mode: apply-loop
+  #   main_model: google/gemini-2.5-flash
+  #   model_ladder:
+  #     - google/gemini-2.5-flash
+  #     - anthropic/claude-haiku
+  #     - anthropic/claude-sonnet-4-5
   #   gate_models:
-  #     review: anthropic/claude-sonnet-4-5
-  #   notes: "baseline bakeoff"
+  #     review: anthropic/claude-haiku
+  #   notes: "cost-optimized: try cheap first, escalate on failure"
+
+# Per-task gate overrides in tasks.md:
+#
+#   - [ ] 2.1 Add shellcheck to CI
+#     gate: shellcheck scripts/*.sh
+#
+#   - [ ] 3.1 Reorganize config directory
+#     gate-prompt: Verify all config files are under config/ and no broken imports.
+#
+#   - [ ] 4.1 Update README
+#     gate: none
