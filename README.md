@@ -15,7 +15,9 @@ mise bootstrap \
 
 The root `mise.toml` declares dotfiles and platform-specific targets. The
 `mise/.config/mise` directory becomes `~/.config/mise`, so the tools listed
-there are global user tools installed under mise's user data directory.
+there are global user tools installed under mise's user data directory. The
+repository's `AGENTS.md` is also linked to `~/AGENTS.md` so coding agents use
+the same project-local mise workflow across projects on that PC.
 
 ### macOS
 

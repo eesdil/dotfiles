@@ -4,6 +4,9 @@ GH_TOKEN = "{{ exec(command='gh auth token -u eesdil 2>/dev/null || true') }}"
 
 # mise/.config/mise is linked to ~/.config/mise by `mise bootstrap --config-dir`.
 # Keep only paths that are safe and useful on each platform here.
+[dotfiles."~/AGENTS.md"]
+source = "AGENTS.md"
+
 [dotfiles."~/.bashrc"]
 source = "bash/.bashrc"
 variants = [{ os = "linux" }]
