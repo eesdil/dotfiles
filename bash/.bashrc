@@ -20,4 +20,4 @@ eval "$(zoxide init bash)"
 
 alias docker="podman"
 alias ls="eza -all --icons=always"
-. "$HOME/.cargo/env"
+[[ -r "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"

@@ -1,9 +1,28 @@
 ## Getting started
 
+### Linux (including Omarchy)
+
+With `git` and `mise` available, bootstrap the tools and dotfiles:
+
+```sh
+mise bootstrap \
+  --from https://github.com/eesdil/dotfiles \
+  --from-dir ~/.dotfiles \
+  --config-dir mise/.config/mise \
+  --force-dotfiles \
+  --yes
+```
+
+The root `mise.toml` declares dotfiles and platform-specific targets. The
+`mise/.config/mise` directory becomes `~/.config/mise`, so the tools listed
+there are global user tools installed under mise's user data directory.
+
+### macOS
+
 ```sh
 xcode-select --install
-git clone https://github.com/eesdil/dotfiles.git ~/.dotfiles
-cd ~/.dotfiles; source setup.sh
+git clone https://github.com/eesdil/dotfiles ~/.dotfiles
+cd ~/.dotfiles && source setup.sh
 ```
 
 ## Theme switcher
@@ -11,8 +30,7 @@ cd ~/.dotfiles; source setup.sh
 Shared CLI themes for Ghostty, tmux, Neovim, and Herdr live under `themes/`.
 
 ```sh
-# symlink once (setup already puts ~/.local/bin on PATH)
-ln -sf ~/.dotfiles/themes/bin/theme ~/.local/bin/theme
+# mise bootstrap links the command into ~/.local/bin
 
 theme              # fzf picker
 theme matrix       # apply

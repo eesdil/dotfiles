@@ -1,3 +1,53 @@
 # Use the personal GitHub account for gh inside this repo
 [env]
 GH_TOKEN = "{{ exec(command='gh auth token -u eesdil 2>/dev/null || true') }}"
+
+# mise/.config/mise is linked to ~/.config/mise by `mise bootstrap --config-dir`.
+# Keep only paths that are safe and useful on each platform here.
+[dotfiles."~/.bashrc"]
+source = "bash/.bashrc"
+variants = [{ os = "linux" }]
+
+[dotfiles."~/.zshrc"]
+source = "zsh/.zshrc"
+variants = [{ os = "macos" }]
+
+[dotfiles."~/.config/nvim"]
+source = "nvim/.config/nvim"
+
+[dotfiles."~/.config/tmux"]
+source = "tmux/.config/tmux"
+
+[dotfiles."~/.config/gitui"]
+source = "gitui/.config/gitui"
+
+[dotfiles."~/.config/herdr"]
+source = "herdr/.config/herdr"
+
+[dotfiles."~/.config/tuicr"]
+source = "tuicr/.config/tuicr"
+
+[dotfiles."~/.config/kitty"]
+source = "kitty/.config/kitty"
+
+# Ghostty config currently uses macOS-specific Cmd bindings.
+[dotfiles."~/.config/ghostty"]
+source = "ghostty/.config/ghostty"
+variants = [{ os = "macos" }]
+
+[dotfiles."~/.pi/prompts"]
+source = ".pi/prompts"
+
+[dotfiles."~/.pi/skills"]
+source = ".pi/skills"
+
+[dotfiles."~/.local/bin/theme"]
+source = "themes/bin/theme"
+
+[dotfiles.vscode-settings]
+source = "vscode/settings.json"
+mode = "symlink"
+variants = [
+  { os = "linux", target = "~/.config/Code/User/settings.json" },
+  { os = "macos", target = "~/Library/Application Support/Code/User/settings.json" },
+]
