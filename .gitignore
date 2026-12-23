@@ -11,6 +11,9 @@
 **/authorized_keys
 # Ignore auth tokens
 **/*.token
+# Herdr runtime state (not dotfiles)
+/herdr/.config/herdr/*
+!/herdr/.config/herdr/config.toml
 # Ignore macOS system files
 .DS_Store
 # Package install artifacts

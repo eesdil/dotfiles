@@ -24,8 +24,9 @@ source = "tmux/.config/tmux"
 [dotfiles."~/.config/gitui"]
 source = "gitui/.config/gitui"
 
-[dotfiles."~/.config/herdr"]
-source = "herdr/.config/herdr"
+# Link only the config; Herdr writes session state beside it.
+[dotfiles."~/.config/herdr/config.toml"]
+source = "herdr/.config/herdr/config.toml"
 
 [dotfiles."~/.config/tuicr"]
 source = "tuicr/.config/tuicr"
