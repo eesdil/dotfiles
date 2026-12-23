@@ -2,6 +2,9 @@
 [env]
 GH_TOKEN = "{{ exec(command='gh auth token -u eesdil 2>/dev/null || true') }}"
 
+[settings]
+experimental = true
+
 # mise/.config/mise is linked to ~/.config/mise by `mise bootstrap --config-dir`.
 # Keep only paths that are safe and useful on each platform here.
 [dotfiles."~/AGENTS.md"]
@@ -42,9 +45,6 @@ variants = [{ os = "macos" }]
 [dotfiles."~/.pi/prompts"]
 source = ".pi/prompts"
 
-[dotfiles."~/.pi/skills"]
-source = ".pi/skills"
-
 [dotfiles."~/.local/bin/theme"]
 source = "themes/bin/theme"
 
@@ -55,3 +55,27 @@ variants = [
   { os = "linux", target = "~/.config/Code/User/settings.json" },
   { os = "macos", target = "~/Library/Application Support/Code/User/settings.json" },
 ]
+
+[skills.openspec-apply-change]
+source = "github:Fission-AI/OpenSpec"
+ref = "cbd4eddfba9997ad58bdc51c69b3f1d39013a239"
+
+[skills.openspec-archive-change]
+source = "github:Fission-AI/OpenSpec"
+ref = "cbd4eddfba9997ad58bdc51c69b3f1d39013a239"
+
+[skills.openspec-explore]
+source = "github:Fission-AI/OpenSpec"
+ref = "cbd4eddfba9997ad58bdc51c69b3f1d39013a239"
+
+[skills.openspec-propose]
+source = "github:Fission-AI/OpenSpec"
+ref = "cbd4eddfba9997ad58bdc51c69b3f1d39013a239"
+
+[skills.openspec-sync-specs]
+source = "github:Fission-AI/OpenSpec"
+ref = "cbd4eddfba9997ad58bdc51c69b3f1d39013a239"
+
+[skills.openspec-update-change]
+source = "github:Fission-AI/OpenSpec"
+ref = "cbd4eddfba9997ad58bdc51c69b3f1d39013a239"

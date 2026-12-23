@@ -44,6 +44,18 @@ theme current
 - **New theme:** add `themes/palettes/<name>.toml` plus optional files under `themes/overrides/<name>/`.
 - **New app:** add `themes/apps/<app>.sh` defining `apply <theme_id>`.
 
+## Pi skills
+
+Setup downloads the OpenSpec workflow skills with mise and links them into
+`~/.pi/agent/skills/`. To refresh the links from this checkout:
+
+```sh
+mise install
+mise skills sync --dir "$HOME/.pi/agent/skills"
+```
+
+Keep local OpenSpec plans under the ignored `openspec/changes/` directory.
+
 ## Pi: openspec-loop (full package)
 
 OpenSpec **plan → gated apply** for Pi lives under `pi-packages/openspec-loop/`.

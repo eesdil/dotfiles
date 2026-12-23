@@ -24,3 +24,5 @@ mise bootstrap \
   --config-dir mise/.config/mise \
   --force-dotfiles \
   --yes
+
+mise -C "$DOTFILES_DIR" skills sync --dir "$HOME/.pi/agent/skills"
